@@ -14,6 +14,8 @@ the orders generated (g), the retention matrix (R) and the sensitivity of the si
     orders      g, R, e, the reciprocity relation and the contributions to the yield change for each example
     controls    what the size of the effect depends on: which radical carries the nuclei, which product keeps
                 its nuclear spin order, the kinetics, and a loss between cycles
+    pair_models the closed cycle with the kinetics of the reference model for a sequence of spin systems
+    selection   the molecules that recombine in every cycle, followed exactly for two nuclei on one radical
 
     python3 qbscreen/carryover/two_channel_cycle.py [job ...]
 """
@@ -206,8 +208,9 @@ def pair_models():
 
     def full(nuclei, a, b, **kw):
         m = so.pair_map(nuclei, a, b, **kw); c = so.steady(m, closed=True); r = so.steady(m)
+        top = max(r["eigenvalues"])                                    # no steady state of the linear map if this reaches 1
         return dict(Phi=m["Phi"], x0=m["g"]["X"], e_X=m["e"]["X"], dPhi_closed=c["dPhi"], largest_modulus_closed=max(abs(x) for x in c["eigenvalues"]),
-                    dPhi_recombined=r["dPhi"], largest_eigenvalue_recombined=max(r["eigenvalues"]))
+                    dPhi_recombined=r["dPhi"] if top < 0.99 else None, largest_eigenvalue_recombined=top)
 
     out = {"a_Hb1_mT": aH1, "a_Hb2_mT": aH2, "no_nitrogens": {}, "with_nitrogens": {}}
     # the same code path as spin_orders.py for the two beta protons without nitrogens
@@ -232,7 +235,21 @@ def pair_models():
     return out
 
 
-JOBS = {"reproduce": reproduce, "orders": orders, "controls": controls, "pair_models": pair_models}
+def selection(n=40):
+    """Molecules that recombine in every cycle, followed exactly: two nuclei of 1 mT on one radical, reference kinetics.
+    The nuclear state after each cycle is N_S(rho) / Tr N_S(rho); x is the scalar order (3/4 for the nuclear singlet state)."""
+    out = {}
+    for label, a in (("equal couplings", (1.0, 1.0)), ("couplings in the ratio 1 : 0.5", (1.0, 0.5))):
+        N = channels(pm.REF["kS"], 0.0, a=a, radical=(0, 0), r=1.0 / (pm.REF["T2e_ns"] * 1e-3), kf=pm.REF["kf"])
+        v = MIXED.copy(); xs, ys, frac = [], [], 1.0; fr = []
+        for _ in range(n):
+            w = N["S"] @ v; y = float((TRACE @ w).real); v = w / y; frac *= y
+            xs.append(float(np.trace(ORDERS["X"] @ _mat(v)).real)); ys.append(y); fr.append(frac)
+        out[label] = dict(scalar_order=xs, singlet_yield=ys, surviving_fraction=fr)
+    return out
+
+
+JOBS = {"reproduce": reproduce, "orders": orders, "controls": controls, "pair_models": pair_models, "selection": selection}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):
