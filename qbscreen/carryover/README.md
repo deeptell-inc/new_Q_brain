@@ -40,5 +40,5 @@ repository.
 
 ## Requirements
 
-numpy and scipy (1.15 or later, for `scipy.integrate.lebedev_rule`); QuTiP 5 for
-the two `qutip` jobs.
+numpy and scipy (`scipy.integrate.lebedev_rule` is used); QuTiP for the two
+`qutip` jobs. Tested with scipy 1.17.1 and QuTiP 5.2.3.
