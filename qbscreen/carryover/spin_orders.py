@@ -397,6 +397,25 @@ def flavin(fields=(0.0, 25e-6, 37.5e-6, 50e-6, 62.5e-6, 75e-6), three=(0.0, 25e-
     return out
 
 
+def flavin_checks():
+    """Checks of the models with a proton on each radical, and the couplings they use."""
+    import two_channel_cycle as tc
+    out = {"couplings_mT": {k: float(np.trace(TENSOR_mT[k]) / 3) for k in ("H6", "H8a", "HbFa", "H7", "Hb1")}}
+    # the same pair without nitrogens, built in two_channel_cycle.py from the spin operators of four spins
+    aF, aT = out["couplings_mT"]["H8a"], out["couplings_mT"]["Hb1"]
+    N = tc.channels(pm.REF["kS"], 0.0, a=(aF, aT), radical=(0, 1), r=1.0 / (pm.REF["T2e_ns"] * 1e-3), kf=pm.REF["kf"])
+    ref = tc.resolve(N, tc.cycle(N, keep="S")); m = pair_map(("H8a", "Hb1"), "H8a", "Hb1"); st = steady(m, closed=True)
+    out["without_nitrogens"] = dict(dPhi_closed=st["dPhi"], dPhi_closed_other_code=ref["dPhi"], difference=abs(st["dPhi"] - ref["dPhi"]),
+                                    x0=m["g"]["X"], x0_other_code=ref["g_singlet_product"]["X"], Phi_difference=abs(m["Phi"] - ref["Phi0"]))
+    # reciprocity on a fixed axis with the nitrogens present: e_j(B) = parity_j (4 / Tr O_j^2) Phi(-B) g_j(-B)
+    rec = {}
+    for lab, protons in (("H6,Hb1", ("H6", "Hb1")), ("H8,Hb1", ("H8a", "Hb1"))):
+        nuc = ("N5", "N10") + protons; a, b = pair_map(nuc, *protons, B=B0), pair_map(nuc, *protons, B=-B0)
+        rec[lab] = float(max(abs(a["e"][k] - PARITY[k] * a["reciprocity_factor"][k] * b["Phi"] * b["g"][k]) for k in ORDERS))
+    out["reciprocity_error"] = rec
+    return out
+
+
 def parameters():
     """Isotropic couplings and principal values (MHz) of the two protons added to the reference model."""
     out = {}
@@ -417,7 +436,7 @@ def fast_relaxation():
     return out
 
 
-JOBS = {"flavin": flavin, "fast_relaxation": fast_relaxation, "parameters": parameters, "complete_field": complete_field, "static_one": static_one, "isotropic": isotropic, "scans": scans, "three": three_protons, "static": static, "qutip": qutip_check, "complete": complete}
+JOBS = {"flavin_checks": flavin_checks, "flavin": flavin, "fast_relaxation": fast_relaxation, "parameters": parameters, "complete_field": complete_field, "static_one": static_one, "isotropic": isotropic, "scans": scans, "three": three_protons, "static": static, "qutip": qutip_check, "complete": complete}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):
