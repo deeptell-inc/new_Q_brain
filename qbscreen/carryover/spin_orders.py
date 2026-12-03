@@ -47,7 +47,12 @@ B0 = pm.B0
 # (signs from the page image); the others are the entries already used in the package.
 TENSOR_mT = {k: np.array(PUBLISHED[k]) for k in ("N5", "N10", "Hb1", "H1")}
 TENSOR_mT["Hb2"] = np.array([[0.1634, -0.0230, -0.0064], [-0.0230, -0.0082, 0.0158], [-0.0064, 0.0158, -0.0182]])
-ELECTRON = {"N5": 0, "N10": 0, "Hb1": 1, "Hb2": 1, "H1": 1}
+# Protons of the flavin radical (same table S1): H6, the methyl protons H8 (three) and H7 (three) and the two beta protons,
+# the last three given there as isotropic couplings. Two labels each where two equivalent protons are carried.
+TENSOR_mT["H6"] = np.array(PUBLISHED["H6"])
+for _k, _a in (("H8a", 0.4399), ("H8b", 0.4399), ("HbFa", 0.4070), ("HbFb", 0.4070), ("H7", -0.1416)):
+    TENSOR_mT[_k] = np.eye(3) * _a
+ELECTRON = {"N5": 0, "N10": 0, "Hb1": 1, "Hb2": 1, "H1": 1, "H6": 0, "H8a": 0, "H8b": 0, "HbFa": 0, "HbFb": 0, "H7": 0}
 ORDERS = ("Pa", "Pb", "X", "Z", "A")
 PARITY = dict(Pa=-1, Pb=-1, X=+1, Z=+1, A=+1)
 
@@ -368,6 +373,30 @@ def complete_field(fields=(25e-6, 37.5e-6, 50e-6, 62.5e-6, 75e-6)):
     return out
 
 
+def flavin(fields=(0.0, 25e-6, 37.5e-6, 50e-6, 62.5e-6, 75e-6), three=(0.0, 25e-6, 50e-6, 75e-6)):
+    """A proton of the flavin radical carried together with H-beta-1 of the tryptophan, and two equivalent flavin protons
+    with H-beta-1: every order of the protons carried, no loss between cycles, for molecules that recombined in every
+    cycle and for the closed cycle. No steady value is given for the former where the retention matrix has an eigenvalue near 1."""
+    cases = {"H6,Hb1": ("H6", "Hb1"), "H8,Hb1": ("H8a", "Hb1"), "HbF,Hb1": ("HbFa", "Hb1"), "H7,Hb1": ("H7", "Hb1"),
+             "H8,H8,Hb1": ("H8a", "H8b", "Hb1"), "HbF,HbF,Hb1": ("HbFa", "HbFb", "Hb1")}
+    out = {}
+    for lab, protons in cases.items():
+        nuc = ("N5", "N10") + protons; rows = []
+        for B in (fields if len(protons) == 2 else three):
+            m = pair_map(nuc, protons[0], protons[-1], B=B, complete=protons); s = steady(m); sc = steady(m, closed=True); top = max(s["eigenvalues"])
+            row = dict(B_uT=B * 1e6, Phi=m["Phi"], n_orders=len(m["g"]), dPhi=s["dPhi"] if top < 0.99 else None, largest_eigenvalue=top,
+                       dPhi_closed=sc["dPhi"], largest_modulus_closed=max(abs(x) for x in sc["eigenvalues"]),
+                       N_closed=m["Phi"] * (1 - m["Phi"]) / sc["dPhi"] ** 2 if sc["dPhi"] else None)
+            if len(protons) == 2:
+                row["x0"] = pair_map(nuc, protons[0], protons[1], B=B)["g"]["X"]
+            else:
+                row["x0_equivalent_pair"] = pair_map(nuc, protons[0], protons[1], B=B)["g"]["X"]
+            rows.append(row)
+            print(f"  {lab} {B * 1e6:g} uT: closed {sc['dPhi']:+.2e}  recombined {s['dPhi']:+.2e} (eig {top:.3f})", flush=True)
+        out[lab] = rows
+    return out
+
+
 def parameters():
     """Isotropic couplings and principal values (MHz) of the two protons added to the reference model."""
     out = {}
@@ -388,7 +417,7 @@ def fast_relaxation():
     return out
 
 
-JOBS = {"fast_relaxation": fast_relaxation, "parameters": parameters, "complete_field": complete_field, "static_one": static_one, "isotropic": isotropic, "scans": scans, "three": three_protons, "static": static, "qutip": qutip_check, "complete": complete}
+JOBS = {"flavin": flavin, "fast_relaxation": fast_relaxation, "parameters": parameters, "complete_field": complete_field, "static_one": static_one, "isotropic": isotropic, "scans": scans, "three": three_protons, "static": static, "qutip": qutip_check, "complete": complete}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):

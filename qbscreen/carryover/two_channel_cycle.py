@@ -226,12 +226,6 @@ def pair_models():
     w["beta protons as published, nitrogens not relaxing"] = full(four, "Hb1", "Hb2", kin=dict(n_relax=None))
     w["beta protons with equal couplings"] = full(four, "Hb1", "Hb2", scale=eq)
     w["beta protons with equal couplings, nitrogens not relaxing"] = full(four, "Hb1", "Hb2", scale=eq, kin=dict(n_relax=None))
-    # a proton on the flavin with an assumed isotropic coupling (not a published tensor), paired with H-beta-1 of the tryptophan
-    for af in (0.4, 1.0):
-        so.TENSOR_mT["Hf"] = np.eye(3) * af; so.ELECTRON["Hf"] = 0
-        w[f"flavin proton of {af:g} mT with H-beta-1"] = full(("N5", "N10", "Hf", "Hb1"), "Hf", "Hb1")
-    so.TENSOR_mT["Hf"] = np.eye(3) * 0.4; so.TENSOR_mT["Hg"] = np.eye(3) * 0.4; so.ELECTRON["Hf"] = 0; so.ELECTRON["Hg"] = 0
-    w["two flavin protons of 0.4 mT each (H-beta-1 present)"] = full(("N5", "N10", "Hf", "Hg", "Hb1"), "Hf", "Hg")
     return out
 
 

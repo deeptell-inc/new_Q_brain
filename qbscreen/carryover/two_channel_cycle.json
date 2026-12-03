@@ -1169,33 +1169,6 @@
     "largest_modulus_closed": 0.22684172692298699,
     "dPhi_recombined": null,
     "largest_eigenvalue_recombined": 1.0120681249127774
-   },
-   "flavin proton of 0.4 mT with H-beta-1": {
-    "Phi": 0.21316233497272147,
-    "x0": 0.007743081131223653,
-    "e_X": 0.008802844020345903,
-    "dPhi_closed": 1.2933450960413497e-05,
-    "largest_modulus_closed": 0.09411808452826212,
-    "dPhi_recombined": 6.493857767665565e-05,
-    "largest_eigenvalue_recombined": 0.4415316885062228
-   },
-   "flavin proton of 1 mT with H-beta-1": {
-    "Phi": 0.21462730387919216,
-    "x0": 0.008452693924503,
-    "e_X": 0.009675620840171147,
-    "dPhi_closed": 1.549908170524988e-05,
-    "largest_modulus_closed": 0.09544345470633371,
-    "dPhi_recombined": 8.000358420112373e-05,
-    "largest_eigenvalue_recombined": 0.4446935434501312
-   },
-   "two flavin protons of 0.4 mT each (H-beta-1 present)": {
-    "Phi": 0.21343684136170785,
-    "x0": -0.0003749403530745367,
-    "e_X": -0.00042680578485063993,
-    "dPhi_closed": 7.446274171628416e-08,
-    "largest_modulus_closed": 0.2132234902754672,
-    "dPhi_recombined": null,
-    "largest_eigenvalue_recombined": 0.9989996512932697
    }
   },
   "agreement_with_spin_orders": 6.505213034913027e-19,
