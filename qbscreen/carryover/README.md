@@ -15,6 +15,7 @@ other blocks of its result file.
 | `spin_orders.py [job ...]` | `spin_orders.json` | Two and three protons: the five spin orders of a proton pair, retention matrices, build-up factors, closed cycle, static survey |
 | `between_cycles.py [job ...]` | `between_cycles.json` | Relaxation between cycles: dipolar relaxation on a tumbling protein with all neighbouring protons, coherent evolution on an immobilised protein, cycling with a pause |
 | `tumbling.py [job ...]` | `tumbling.json` | The pair on a tumbling molecule (random reorientation): scan of the correlation time, limits, convergence, comparison with second-order relaxation theory and with sampled trajectories |
+| `two_channel_cycle.py [job ...]` | `two_channel_cycle.json` | Two spin-1/2 nuclei in a cycle in which every pair recombines (the model of arXiv:2611.17497): its four examples, their resolution into generated orders, retention and yield sensitivity, and the same nuclei with the kinetics of the reference model, with and without the flavin nitrogens |
 | `extra_checks.py [job ...]` | `extra_checks.json` | Zero-field symmetry tests, an independent implementation with QuTiP, orientation averages by Lebedev quadrature |
 
 ```
@@ -23,6 +24,7 @@ python3 qbscreen/carryover/spin_orders.py
 python3 qbscreen/carryover/between_cycles.py
 python3 qbscreen/carryover/tumbling.py
 python3 qbscreen/carryover/extra_checks.py
+python3 qbscreen/carryover/two_channel_cycle.py
 ```
 
 `between_cycles.py` reads `spin_orders.json`, so run it after `spin_orders.py`.
