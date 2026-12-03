@@ -108,6 +108,8 @@ def pair_map(nuclei, a, b, B=B0, n=(0.0, 0.0, 1.0), isotropic=True, dN=3, scale=
     deph = [(1.0 / (kin["T2e_ns"] * 1e-3), S[e][m]) for e in (0, 1) for m in range(3)]
     if kin["n_relax"]:
         deph += [(1.0 / T, I[k][m]) for k, T in zip(("N5", "N10"), kin["n_relax"]) if k in I for m in range(3)]
+    if kin.get("jones_hore"):                                       # Jones-Hore recombination: Haberkorn plus singlet-triplet dephasing with the jump operator P_S at rate k_b
+        deph += [(kin["kS"], PS)]
     L = pm.liouvillian(H, PS, np.eye(Dm) - PS, kin["kS"], 0.0, deph)
     L = (L - kin["kf"] * sp.identity(L.shape[0], format="csc")).tocsc()
     keep = None
@@ -416,6 +418,18 @@ def flavin_checks():
     return out
 
 
+def jones_hore():
+    """The reference model with the recombination term of Jones and Hore in place of that of Haberkorn."""
+    out = {}
+    for lab, kin in (("Haberkorn", {}), ("Jones-Hore", {"jones_hore": True})):
+        nuc = ("N5", "N10", "Hb1"); m = pair_map(nuc, "Hb1", "Hb1", complete=("Hb1",), kin=kin); k = next(iter(m["g"]))
+        mm = pair_map(nuc, "Hb1", "Hb1", B=-B0, complete=("Hb1",), kin=kin)
+        out[lab] = dict(Phi=m["Phi"], p0=m["g"][k], r=m["r"][k][k], eps=m["e"][k], dPhi_closed=steady(m, closed=True)["dPhi"],
+                        reciprocity_error=abs(m["e"][k] + m["reciprocity_factor"][k] * mm["Phi"] * mm["g"][k]))     # fixed axis: e(B) = -Phi(-B) p0(-B)
+        print(f"  {lab}: Phi={m['Phi']:.4f} p0={m['g'][k]:+.3e} r={m['r'][k][k]:.4f} eps={m['e'][k]:+.4e} reciprocity {out[lab]['reciprocity_error']:.1e}", flush=True)
+    return out
+
+
 def parameters():
     """Isotropic couplings and principal values (MHz) of the two protons added to the reference model."""
     out = {}
@@ -436,7 +450,7 @@ def fast_relaxation():
     return out
 
 
-JOBS = {"flavin_checks": flavin_checks, "flavin": flavin, "fast_relaxation": fast_relaxation, "parameters": parameters, "complete_field": complete_field, "static_one": static_one, "isotropic": isotropic, "scans": scans, "three": three_protons, "static": static, "qutip": qutip_check, "complete": complete}
+JOBS = {"jones_hore": jones_hore, "flavin_checks": flavin_checks, "flavin": flavin, "fast_relaxation": fast_relaxation, "parameters": parameters, "complete_field": complete_field, "static_one": static_one, "isotropic": isotropic, "scans": scans, "three": three_protons, "static": static, "qutip": qutip_check, "complete": complete}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):

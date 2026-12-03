@@ -286,6 +286,39 @@ def immobilised_large(ms=(8, 10), times_us=(3, 10, 20, 30, 50, 100, 300, 1000)):
     return out
 
 
+def immobilised_pair_state(ms=(4, 6, 8), times_us=(3, 10, 30, 100, 300, 1000)):
+    """Immobilised protein: what is left, in any form, in the state of the two beta protons themselves. An order is put on
+    the pair (polarisation of H-beta-1, or scalar order), the cluster evolves under the static couplings, and the other
+    protons are traced out; given is the squared Hilbert-Schmidt norm of the traceless part of the two-proton state,
+    relative to its initial value, averaged over field directions. A later pair that couples only to these two protons
+    can respond to nothing else."""
+    from scipy.integrate import lebedev_rule
+    a, b, J_hz = PAIRS["geminal"]; out = dict(times_us=list(times_us), remaining={})
+    half = [sp.csr_matrix(m) for m in spin_matrices(0.5)]; x, w = lebedev_rule(7); w = w / w.sum()
+    for mm in ms:
+        near = sorted((s for s in neighbours(a, b, 8.0) if s[3] == 2), key=lambda s: min(np.linalg.norm(s[1] - XYZ[a]), np.linalg.norm(s[1] - XYZ[b])))[:mm]
+        pos = [XYZ[a], XYZ[b]] + [s[1] for s in near]; n_s = len(pos); dr = 2 ** mm
+        S = [[sp.kron(sp.kron(sp.identity(2 ** i), half[k]), sp.identity(2 ** (n_s - i - 1)), format="csr") for k in range(3)] for i in range(n_s)]
+        Hd = sum(dipolar(S[i], S[j], pos[j] - pos[i]) for i in range(n_s) for j in range(i + 1, n_s))
+        Hd = Hd + 2 * np.pi * J_hz * sum(S[0][k] @ S[1][k] for k in range(3))
+        tot = [sum(s[k] for s in S) for k in range(3)]
+        left = {o: np.zeros(len(times_us)) for o in ("Pa", "X")}
+        for i in range(x.shape[1]):
+            n = x[:, i]; H = (Hd + OMEGA_H * sum(n[k] * tot[k] for k in range(3))).toarray()
+            ev, V = la.eigh(np.ascontiguousarray(H, dtype=complex), driver="evr"); del H
+            O = orders(S[0], S[1], n)
+            for o in left:
+                Oe = V.conj().T @ (O[o] @ V); red0 = np.trace(np.asarray(O[o].todense()).reshape(4, dr, 4, dr), axis1=1, axis2=3); n0 = np.sum(np.abs(red0) ** 2)
+                for k, t in enumerate(times_us):
+                    ph = np.exp(-1j * ev * t * 1e-6); Ot = V @ ((ph[:, None] * ph.conj()[None, :]) * Oe) @ V.conj().T
+                    red = np.trace(Ot.reshape(4, dr, 4, dr), axis1=1, axis2=3)
+                    left[o][k] += w[i] * float(np.sum(np.abs(red) ** 2) / n0)
+        out["remaining"][str(mm)] = dict(n_directions=int(x.shape[1]), **{o: v.tolist() for o, v in left.items()})
+        print(f"  {mm} neighbours: " + "; ".join(f"{o}: {np.round(v, 4)}" for o, v in left.items()), flush=True)
+        save("immobilised_pair_state", out)
+    return out
+
+
 def sum_mode():
     """Initial decay rate of the polarisation pattern that one cycle generates on the two beta protons."""
     g = json.loads(MAPS.read_text())["isotropic"]["geminal"]["g"]; v = np.array([g["Pa"], g["Pb"]])
@@ -370,7 +403,7 @@ def flavin_pair(times_ms=(0.0, 0.3, 1.0, 3.0)):
     return out
 
 
-JOBS = {"flavin_pair": flavin_pair, "validate": validate, "rates": rates, "solomon": solomon, "exact": exact, "immobilised": immobilised, "combine": combine,
+JOBS = {"immobilised_pair_state": immobilised_pair_state, "flavin_pair": flavin_pair, "validate": validate, "rates": rates, "solomon": solomon, "exact": exact, "immobilised": immobilised, "combine": combine,
         "sum_mode": sum_mode, "immobilised_large": immobilised_large}
 
 if __name__ == "__main__":
