@@ -1,0 +1,44 @@
+# Nuclear spin order carried between cycles of a radical pair
+
+Calculations for the paper "Nuclear polarisation carried between successive
+cycles of a radical pair at the geomagnetic field": the flavin-tryptophan pair
+of cryptochrome at 50 microtesla, one cycle of the pair as a map on the spin
+orders of its protons, and the relaxation of those orders between cycles.
+
+Each script writes the result file of the same name beside itself. Run from the
+repository root; a script given job names runs only those jobs and keeps the
+other blocks of its result file.
+
+| Script | Result file | Content |
+|---|---|---|
+| `polarisation_map.py` | `polarisation_map.json` | One proton: generated polarisation, retention and yield sensitivity in the isotropic and static limits; field, kinetics and exchange-coupling variants; checks |
+| `spin_orders.py [job ...]` | `spin_orders.json` | Two and three protons: the five spin orders of a proton pair, retention matrices, build-up factors, closed cycle, static survey |
+| `between_cycles.py [job ...]` | `between_cycles.json` | Relaxation between cycles: dipolar relaxation on a tumbling protein with all neighbouring protons, coherent evolution on an immobilised protein, cycling with a pause |
+| `tumbling.py [job ...]` | `tumbling.json` | The pair on a tumbling molecule (random reorientation): scan of the correlation time, limits, convergence, comparison with second-order relaxation theory and with sampled trajectories |
+| `extra_checks.py [job ...]` | `extra_checks.json` | Zero-field symmetry tests, an independent implementation with QuTiP, orientation averages by Lebedev quadrature |
+
+```
+python3 qbscreen/carryover/polarisation_map.py
+python3 qbscreen/carryover/spin_orders.py
+python3 qbscreen/carryover/between_cycles.py
+python3 qbscreen/carryover/tumbling.py
+python3 qbscreen/carryover/extra_checks.py
+```
+
+`between_cycles.py` reads `spin_orders.json`, so run it after `spin_orders.py`.
+All scripts use the hyperfine tensors and helpers of the `qbscreen` package and
+the relaxation and turnover estimates in `simulation_results/panel/`.
+
+## Input
+
+`proton_cluster.json` is an input, not a result: the coordinates of the 574
+hydrogens within 16 angstrom of the beta protons of Trp-342 in *Drosophila*
+cryptochrome (PDB entry 4GU5, chain A), with hydrogens added to the crystal
+coordinates with OpenMM and the crystal waters kept. `make_cluster.py` extracts
+it from such a hydrogenated model; the model file itself is not part of this
+repository.
+
+## Requirements
+
+numpy and scipy (1.15 or later, for `scipy.integrate.lebedev_rule`); QuTiP 5 for
+the two `qutip` jobs.
