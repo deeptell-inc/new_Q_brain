@@ -13,7 +13,7 @@ other blocks of its result file.
 |---|---|---|
 | `polarisation_map.py` | `polarisation_map.json` | One proton: generated polarisation, retention and yield sensitivity in the isotropic and static limits; field, kinetics and exchange-coupling variants; checks |
 | `spin_orders.py [job ...]` | `spin_orders.json` | Two and three protons: the five spin orders of a proton pair, retention matrices, build-up factors, closed cycle, static survey; protons of the flavin radical carried with a tryptophan proton (job `flavin`) |
-| `between_cycles.py [job ...]` | `between_cycles.json` | Relaxation between cycles: dipolar relaxation on a tumbling protein with all neighbouring protons, coherent evolution on an immobilised protein, cycling with a pause |
+| `between_cycles.py [job ...]` | `between_cycles.json` | Relaxation between cycles: dipolar relaxation on a tumbling protein with all neighbouring protons, coherent evolution on an immobilised protein, cycling with a pause; a proton on each radical (job `flavin_pair`) |
 | `tumbling.py [job ...]` | `tumbling.json` | The pair on a tumbling molecule (random reorientation): scan of the correlation time, limits, convergence, comparison with second-order relaxation theory and with sampled trajectories |
 | `two_channel_cycle.py [job ...]` | `two_channel_cycle.json` | Two spin-1/2 nuclei in a cycle in which every pair recombines (the model of arXiv:2611.17497): its four examples, their resolution into generated orders, retention and yield sensitivity, and the same nuclei with the kinetics of the reference model, with and without the flavin nitrogens |
 | `extra_checks.py [job ...]` | `extra_checks.json` | Zero-field symmetry tests, an independent implementation with QuTiP, orientation averages by Lebedev quadrature |
@@ -38,7 +38,10 @@ hydrogens within 16 angstrom of the beta protons of Trp-342 in *Drosophila*
 cryptochrome (PDB entry 4GU5, chain A), with hydrogens added to the crystal
 coordinates with OpenMM and the crystal waters kept. `make_cluster.py` extracts
 it from such a hydrogenated model; the model file itself is not part of this
-repository.
+repository. `flavin_cluster.json` is the corresponding input for the job
+`flavin_pair`: the hydrogens within 16 angstrom of the flavin proton H6 or of the
+beta protons of Trp-342, with the hydrogens of the flavin adenine dinucleotide
+from the same crystal frame (`make_flavin_cluster.py`).
 
 ## Requirements
 

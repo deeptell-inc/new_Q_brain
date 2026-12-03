@@ -326,7 +326,51 @@ def combine(times_ms=(0.0, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0)):
     return out
 
 
-JOBS = {"validate": validate, "rates": rates, "solomon": solomon, "exact": exact, "immobilised": immobilised, "combine": combine,
+def flavin_pair(times_ms=(0.0, 0.3, 1.0, 3.0)):
+    """The proton H6 of the flavin and H-beta-1 of Trp-342, which are on different radicals: relaxation of their five
+    orders on the tumbling protein from the structure with the cofactor (flavin_cluster.json), and the yield change of
+    the closed cycle after a pause for the pair model of spin_orders.py. Rigid neighbours, among them the methyl group
+    next to H6, make these rates upper estimates."""
+    import spin_orders as so
+    C = json.loads((HERE / "flavin_cluster.json").read_text()); xyz = {p["label"]: np.array(p["xyz"]) for p in C["protons"]}
+
+    def gen(pos, a, b, cutoff, J_hz=0.0):
+        M = rate_matrix((2, 2), [(0, 1, pos[b] - pos[a], K_HH)]); n = 0
+        for lab, x in pos.items():
+            if lab not in (a, b) and min(np.linalg.norm(x - pos[a]), np.linalg.norm(x - pos[b])) <= cutoff:
+                M += rate_matrix((2, 2, 2), [(0, 2, x - pos[a], K_HH), (1, 2, x - pos[b], K_HH)]); n += 1
+        return -M + (coherent_matrix(J_hz) if J_hz else 0.0), n
+
+    out = {"n_protons": len(xyz), "checks": C["checks"]}
+    # the same routine on the tryptophan cluster reproduces the generator of the geminal pair
+    ga, gb, J_hz = PAIRS["geminal"]; G_old, _ = generator("geminal"); G_new, _ = gen(XYZ, ga, gb, 16.0, J_hz)
+    out["agreement_with_generator"] = float(np.abs(G_old - G_new).max())
+    # flavin hydrogens that the tryptophan cluster does not contain: their effect on the rates of the beta protons
+    extra = {k: xyz[k] for k in C["checks"]["flavin_hydrogens_within_cutoff_of_beta_protons"]}
+    G_with, _ = gen({**XYZ, **extra}, ga, gb, 16.0, J_hz)
+    out["flavin_hydrogens_near_beta_protons"] = dict(labels=sorted(extra), largest_change_of_a_rate=float(np.abs(np.diag(G_with - G_old)).max()))
+    a, b = "FAD:H6", "TRP342:HB2"; G, n = gen(xyz, a, b, 16.0)
+    out.update(pair=[a, b], distance=float(np.linalg.norm(xyz[a] - xyz[b])), n_neighbours=n, G=G.tolist(),
+               decay_rate={o: float(-G[i, i]) for i, o in enumerate(ORDERS)}, lifetime_ms={o: float(-1e3 / G[i, i]) for i, o in enumerate(ORDERS)},
+               cutoff={str(c): {o: float(-gen(xyz, a, b, c)[0][i, i]) for i, o in enumerate(ORDERS)} for c in (4.0, 6.0, 8.0, 10.0, 12.0, 16.0)},
+               largest_for_H6=sorted(((lab, float(np.linalg.norm(x - xyz[a])), float(K_HH ** 2 / np.linalg.norm(x - xyz[a]) ** 6 * TAU_C))
+                                      for lab, x in xyz.items() if lab != a and np.linalg.norm(x - xyz[a]) < 4.0), key=lambda t: -t[2])[:6])
+    out["sum_of_single_proton_rates"] = out["decay_rate"]["Pa"] + out["decay_rate"]["Pb"]
+    # closed cycle with a pause: the map of the pair (N5, N10, H6, H-beta-1) per pair formed, v' = Phi g + (Phi R + g e^T) Lambda v
+    m = so.pair_map(("N5", "N10", "H6", "Hb1"), "H6", "Hb1"); keys = list(ORDERS)
+    gv = m["Phi"] * np.array([m["g"][k] for k in keys]); ev = np.array([m["e"][k] for k in keys])
+    Cm = m["Phi"] * np.array([[m["r"][i][j] for j in keys] for i in keys]) + np.outer([m["g"][k] for k in keys], ev)
+    rows = []
+    for t in times_ms:
+        Lam = la.expm(G * t * 1e-3); vbar = np.linalg.solve(np.eye(5) - Cm @ Lam, gv)
+        rows.append(dict(t_ms=t, surviving={o: float(Lam[i, i]) for i, o in enumerate(ORDERS)}, dPhi_closed=float(ev @ Lam @ vbar)))
+    out["pause"] = rows
+    print(f"  H6: {out['lifetime_ms']['Pa']:.2f} ms  H-beta-1: {out['lifetime_ms']['Pb']:.2f} ms  scalar order {out['lifetime_ms']['X']:.2f} ms"
+          f"  (rate {out['decay_rate']['X']:.0f} against {out['sum_of_single_proton_rates']:.0f} per s);  closed dPhi " + "  ".join(f"{r['t_ms']:g} ms {r['dPhi_closed']:+.2e}" for r in rows))
+    return out
+
+
+JOBS = {"flavin_pair": flavin_pair, "validate": validate, "rates": rates, "solomon": solomon, "exact": exact, "immobilised": immobilised, "combine": combine,
         "sum_mode": sum_mode, "immobilised_large": immobilised_large}
 
 if __name__ == "__main__":
