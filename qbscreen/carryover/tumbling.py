@@ -263,6 +263,35 @@ def trajectory_check(n_traj=4000, n_proc=8, t_max=14.0):
     return out
 
 
+def trajectory_scan(taus_ns=(30.4, 60.0, 100.0), n_traj=8000, n_proc=16, t_max=14.0):
+    """Sampled trajectories at correlation times at which the generated polarisation is large enough to resolve.
+
+    Model without the 14N term, as in trajectory_check. Fixed before the run: 8000 trajectories at each time, seeds
+    2000 + 100 j + i; the sample is taken to agree with the closed solution if Phi, r, p0 and eps each lie within three
+    standard errors of it, and to show the sign of p0 if p0 exceeds three standard errors. The values of every trajectory
+    are written to tumbling_sampling_values.csv."""
+    import multiprocessing as mp
+    kin = {**HEAD, "n_relax": None}; out = {}; rows = []
+    for j, t in enumerate(taus_ns):
+        seeds = [2000 + 100 * j + i for i in range(n_proc)]
+        with mp.Pool(n_proc) as pool:
+            parts = pool.map(_trajectories, [(s, n_traj // n_proc, t * 1e-3, t_max) for s in seeds])
+        res = np.concatenate(parts); m = res.mean(0); se = res.std(0, ddof=1) / np.sqrt(len(res)); Phi, e, c, R = m
+        rows += [(t, s, *v) for s, part in zip(seeds, parts) for v in part]
+        ref = tumbling(t * 1e-3, order=11, kin=kin, verbose=True)
+        smp = dict(Phi=float(Phi), r=float((R - c * e / Phi) / Phi), p0=float(c / Phi), eps=float(e))
+        err = dict(Phi=float(se[0]), r=float(se[3] / Phi), p0=float(se[2] / Phi), eps=float(se[1]))
+        out[f"{t:g} ns"] = dict(n_trajectories=int(len(res)), seeds=seeds, sample=smp, standard_error=err, closed_solution={k: ref[k] for k in smp},
+                                deviation_in_standard_errors={k: (smp[k] - ref[k]) / err[k] for k in smp},
+                                agrees=bool(all(abs(smp[k] - ref[k]) <= 3 * err[k] for k in smp)), p0_sign_resolved=bool(abs(smp["p0"]) > 3 * err["p0"]),
+                                p0_from_eps=float(e / Phi), p0_from_eps_se=float(se[1] / Phi))
+        print(f"  {t:g} ns, {len(res)} trajectories: " + "  ".join(f"{k} = {smp[k]:+.4e} +- {err[k]:.1e} ({ref[k]:+.4e})" for k in smp), flush=True)
+        save("trajectory_scan", out)
+        np.savetxt(HERE / "tumbling_sampling_values.csv", np.array(rows), delimiter=",", header="tau_ns,seed,Phi0,e,c,R", comments="",
+                   fmt=["%g", "%d", "%.8e", "%.8e", "%.8e", "%.8e"])
+    return out
+
+
 def convergence_long():
     """Convergence in the number of field directions at longer correlation times, where the resolvent varies more with direction."""
     out = {}
@@ -279,7 +308,7 @@ def variants(order=15):
     return out
 
 
-JOBS = {"timing": timing, "limits": limits, "redfield": redfield, "convergence": convergence, "scan": scan, "scan_fine": scan_fine, "variants": variants, "trajectory_check": trajectory_check, "convergence_long": convergence_long}
+JOBS = {"timing": timing, "limits": limits, "redfield": redfield, "convergence": convergence, "scan": scan, "scan_fine": scan_fine, "variants": variants, "trajectory_check": trajectory_check, "trajectory_scan": trajectory_scan, "convergence_long": convergence_long}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or list(JOBS)):

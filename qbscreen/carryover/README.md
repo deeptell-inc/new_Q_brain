@@ -15,6 +15,8 @@ other blocks of its result file.
 | `spin_orders.py [job ...]` | `spin_orders.json` | Two and three protons: the five spin orders of a proton pair, retention matrices, build-up factors, closed cycle, static survey; protons of the flavin radical carried with a tryptophan proton (job `flavin`); the recombination term of Jones and Hore (job `jones_hore`) |
 | `between_cycles.py [job ...]` | `between_cycles.json` | Relaxation between cycles: dipolar relaxation on a tumbling protein with all neighbouring protons, coherent evolution on an immobilised protein, cycling with a pause; a proton on each radical (job `flavin_pair`); what remains in the two-proton state on an immobilised protein (job `immobilised_pair_state`) |
 | `tumbling.py [job ...]` | `tumbling.json` | The pair on a tumbling molecule (random reorientation): scan of the correlation time, limits, convergence, comparison with second-order relaxation theory and with sampled trajectories |
+| `tumbling.py trajectory_scan` (with `TUMBLING_OUT=tumbling_sampling.json`) | `tumbling_sampling.json`, `tumbling_sampling_values.csv` | Sampled trajectories at 30, 60 and 100 ns, 8000 at each, against the equation; the values of every trajectory |
+| `methyl_relaxation.py [job ...]` | `methyl_relaxation.json` | A rotating methyl group of the flavin on the tumbling protein: decay of its polarisation and of its scalar orders, with the rotational correlation time as a parameter |
 | `two_channel_cycle.py [job ...]` | `two_channel_cycle.json` | Two spin-1/2 nuclei in a cycle in which every pair recombines (the model of arXiv:2611.17497): its four examples, their resolution into generated orders, retention and yield sensitivity, and the same nuclei with the kinetics of the reference model, with and without the flavin nitrogens |
 | `extra_checks.py [job ...]` | `extra_checks.json` | Zero-field symmetry tests, an independent implementation with QuTiP, orientation averages by Lebedev quadrature |
 
@@ -25,6 +27,8 @@ python3 qbscreen/carryover/between_cycles.py
 python3 qbscreen/carryover/tumbling.py
 python3 qbscreen/carryover/extra_checks.py
 python3 qbscreen/carryover/two_channel_cycle.py
+python3 qbscreen/carryover/methyl_relaxation.py
+TUMBLING_OUT=tumbling_sampling.json python3 qbscreen/carryover/tumbling.py trajectory_scan
 ```
 
 `between_cycles.py` reads `spin_orders.json`, so run it after `spin_orders.py`.
